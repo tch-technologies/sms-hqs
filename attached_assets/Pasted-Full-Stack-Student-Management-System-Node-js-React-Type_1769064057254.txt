@@ -1,0 +1,368 @@
+Full-Stack Student Management System
+
+(Node.js + React, TypeScript, MySQL)
+
+🎯 Goal
+
+Build a modern, intermediate-level full-stack Student Management System using Node.js and React, fully written in TypeScript, designed for real deployment using a Hostinger-hosted MySQL database.
+
+The system must feel production-ready, not a toy app:
+
+clean architecture
+
+proper relational design
+
+strict data integrity
+
+predictable APIs
+
+modern UI
+
+🧱 Tech Stack
+Frontend
+
+React + Vite
+
+TypeScript (strict)
+
+Tailwind CSS
+
+shadcn/ui
+
+React Query (TanStack Query)
+
+Recharts or Chart.js (dashboard visuals)
+
+XLSX library for Excel export (per module)
+
+Backend
+
+Node.js
+
+Express or Fastify
+
+TypeScript
+
+MySQL (Hostinger compatible)
+
+ORM: Prisma or TypeORM
+
+REST APIs
+
+CORS enabled
+
+🗄️ Database Requirements (Very Important)
+
+Use MySQL only
+
+Design a proper relational schema
+
+Use foreign keys wherever logically applicable
+
+Enforce referential integrity
+
+Use indexes for common filters
+
+Monetary values must use DECIMAL (safe precision)
+
+Dates must use appropriate SQL types (DATE, DATETIME)
+
+⚠️ Entity Creation Order (Must Be Respected)
+Programs → Batches → Students → Attendance / Assessments / Payments
+
+
+APIs must be aware of this order and validate foreign keys before inserts.
+
+🧩 Core Modules
+1️⃣ Dashboard
+
+Show aggregated, real-time insights (from real DB queries):
+
+Total students
+
+Active vs completed students
+
+Average attendance %
+
+Fees agreed / collected / pending
+
+Batch-wise statistics
+
+Program distribution
+
+Fees collection progress
+
+Upcoming batch milestones
+
+Dashboard APIs must not change routes during refactors.
+
+2️⃣ Students
+
+Create / edit / delete students
+
+Assign:
+
+city
+
+program
+
+batch
+
+Status:
+
+active
+
+completed
+
+dropped
+
+Student profile must show:
+
+Attendance summary
+
+Assessment summary
+
+Payment history
+
+Export students to Excel
+
+3️⃣ Attendance (Daily, Batch-based)
+
+Attendance recorded daily per student per batch
+
+Fields:
+
+student_id (FK)
+
+batch_id (FK)
+
+date
+
+status: present / absent
+
+Prevent duplicate attendance entries:
+
+UNIQUE(student_id, batch_id, date)
+
+
+Attendance analytics:
+
+per student
+
+per batch
+
+per program
+
+Export attendance by batch or date range
+
+4️⃣ Assessments (Batch-based)
+
+Assessment belongs to a batch
+
+Multiple assessments per batch
+
+Multiple assessments per student
+
+Numeric marks only
+
+Schema must support:
+
+assessment_id
+
+batch_id (FK)
+
+student_id (FK)
+
+marks
+
+max_marks
+
+assessment_date
+
+Views:
+
+Student-wise performance
+
+Batch-wise averages
+
+Excel export of results
+
+5️⃣ Payments & Fees (Flexible by Design)
+
+System must support real-world payment scenarios:
+
+One-time fees
+
+Installments
+
+Partial payments
+
+Discounts / scholarships
+
+Corrections & adjustments
+
+Schema expectations:
+
+Total agreed fee per student
+
+Multiple payment records per student
+
+Payment date, mode, amount
+
+Pending amount must be computed, not blindly trusted
+
+Payments logic should be flexible, not rigid.
+
+Export payments by:
+
+student
+
+batch
+
+date range
+
+🧾 Master Tables
+Programs
+
+id
+
+name
+
+duration
+
+base_fee
+
+Batches
+
+id
+
+program_id (FK)
+
+name
+
+start_date
+
+end_date
+
+capacity
+
+Cities
+
+id
+
+name
+
+state (optional)
+
+🔄 API Design
+
+RESTful APIs
+
+Separate routes for:
+
+students
+
+attendance
+
+assessments
+
+payments
+
+dashboard
+
+master tables
+
+Use DTOs and validation
+
+Validate FK existence before insert/update
+
+Handle errors gracefully
+
+Error Handling Rules (Mandatory)
+
+Centralized error handling
+
+Map DB errors to HTTP responses:
+
+FK violation → 400
+
+Duplicate entry → 409
+
+Missing record → 404
+
+Never expose raw SQL errors to frontend
+
+📤 Excel Export
+
+Export supported for:
+
+Students
+
+Attendance
+
+Assessments
+
+Payments
+
+Exports must respect filters:
+
+date
+
+batch
+
+program
+
+🎨 UI Expectations
+
+Modern admin dashboard layout
+
+Sidebar navigation
+
+Responsive (desktop-first)
+
+Loading states & empty states
+
+Charts must be meaningful, not decorative
+
+🌱 Seeding & Bootstrap
+
+Provide optional seed scripts for:
+
+Programs
+
+Cities
+
+Seed order must respect FK dependencies
+
+Seeds are development-only, never auto-run in production
+
+🚫 Explicit Exclusions
+
+❌ No authentication
+❌ No Excel import
+❌ No mock data
+❌ No backendless hacks
+
+📦 Final Output Expectation
+
+Provide:
+
+MySQL schema with foreign keys & indexes
+
+Backend folder structure
+
+Frontend folder structure
+
+Sample API implementations
+
+Key UI screens
+
+Clear explanation of:
+
+relationships
+
+data flow
+
+constraints
+
+design decisions
