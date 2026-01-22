@@ -1,8 +1,10 @@
 ## Packages
-recharts | Dashboard charts and analytics
-xlsx | Excel export functionality for student lists and reports
-lucide-react | Icons for the UI (already in base, but emphasizing usage)
-date-fns | Date formatting and manipulation
+recharts | Charts for dashboards and analytics
+date-fns | Date formatting and calendar logic
+xlsx | Excel export for reports
+framer-motion | Smooth animations for UI elements
+clsx | Utility for constructing className strings conditionally
+tailwind-merge | Utility for merging Tailwind CSS classes
 
 ## Notes
 Tailwind Config - extend fontFamily:

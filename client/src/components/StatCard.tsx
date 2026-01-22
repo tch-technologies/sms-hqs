@@ -1,38 +1,35 @@
-import { LucideIcon } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { type LucideIcon } from "lucide-react";
 
 interface StatCardProps {
-  label: string;
+  title: string;
   value: string | number;
   icon: LucideIcon;
-  trend?: string;
-  trendUp?: boolean;
-  color?: "primary" | "accent" | "green" | "orange";
+  description?: string;
+  trend?: "up" | "down" | "neutral";
+  className?: string;
 }
 
-export function StatCard({ label, value, icon: Icon, trend, trendUp, color = "primary" }: StatCardProps) {
-  const colorStyles = {
-    primary: "bg-blue-50 text-blue-600",
-    accent: "bg-purple-50 text-purple-600",
-    green: "bg-emerald-50 text-emerald-600",
-    orange: "bg-orange-50 text-orange-600",
-  };
-
+export function StatCard({ title, value, icon: Icon, description, trend, className }: StatCardProps) {
   return (
-    <div className="bg-card p-6 rounded-2xl shadow-sm border hover:shadow-md transition-shadow">
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <h3 className="text-3xl font-bold mt-2">{value}</h3>
-          {trend && (
-            <p className={`text-xs font-medium mt-1 ${trendUp ? "text-green-600" : "text-red-500"}`}>
-              {trendUp ? "↑" : "↓"} {trend}
-            </p>
-          )}
+    <Card className={cn("overflow-hidden border-border/50 shadow-sm hover:shadow-md transition-shadow", className)}>
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">
+          {title}
+        </CardTitle>
+        <div className="p-2 bg-primary/10 rounded-lg">
+          <Icon className="h-4 w-4 text-primary" />
         </div>
-        <div className={`p-3 rounded-xl ${colorStyles[color]}`}>
-          <Icon className="w-6 h-6" />
-        </div>
-      </div>
-    </div>
+      </CardHeader>
+      <CardContent>
+        <div className="text-2xl font-bold text-foreground tracking-tight">{value}</div>
+        {description && (
+          <p className="text-xs text-muted-foreground mt-1">
+            {description}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

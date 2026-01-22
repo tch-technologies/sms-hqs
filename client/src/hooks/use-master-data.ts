@@ -1,8 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl } from "@shared/routes";
-import type { InsertCity, InsertProgram, InsertBatch } from "@shared/schema";
+import { api } from "@shared/routes";
+import { type InsertCity, type InsertProgram, type InsertBatch } from "@shared/schema";
 
-// === CITIES ===
 export function useCities() {
   return useQuery({
     queryKey: [api.cities.list.path],
@@ -30,7 +29,6 @@ export function useCreateCity() {
   });
 }
 
-// === PROGRAMS ===
 export function usePrograms() {
   return useQuery({
     queryKey: [api.programs.list.path],
@@ -58,13 +56,12 @@ export function useCreateProgram() {
   });
 }
 
-// === BATCHES ===
 export function useBatches(programId?: number) {
   return useQuery({
     queryKey: [api.batches.list.path, programId],
     queryFn: async () => {
       const url = programId 
-        ? `${api.batches.list.path}?programId=${programId}` 
+        ? `${api.batches.list.path}?programId=${programId}`
         : api.batches.list.path;
       const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch batches");
@@ -77,7 +74,6 @@ export function useCreateBatch() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: InsertBatch) => {
-      // Ensure dates are properly formatted/coerced if needed, though schema handles strings
       const res = await fetch(api.batches.create.path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -1,8 +1,15 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
-import type { InsertStudent } from "@shared/schema";
+import { type InsertStudent } from "@shared/schema";
 
-export function useStudents(filters?: { batchId?: number; programId?: number; status?: string; search?: string }) {
+interface StudentFilters {
+  batchId?: number;
+  programId?: number;
+  status?: string;
+  search?: string;
+}
+
+export function useStudents(filters?: StudentFilters) {
   return useQuery({
     queryKey: [api.students.list.path, filters],
     queryFn: async () => {
@@ -11,8 +18,9 @@ export function useStudents(filters?: { batchId?: number; programId?: number; st
       if (filters?.programId) params.append("programId", filters.programId.toString());
       if (filters?.status) params.append("status", filters.status);
       if (filters?.search) params.append("search", filters.search);
-
-      const res = await fetch(`${api.students.list.path}?${params.toString()}`);
+      
+      const url = `${api.students.list.path}?${params.toString()}`;
+      const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch students");
       return api.students.list.responses[200].parse(await res.json());
     },
@@ -26,10 +34,10 @@ export function useStudent(id: number) {
       const url = buildUrl(api.students.get.path, { id });
       const res = await fetch(url);
       if (res.status === 404) return null;
-      if (!res.ok) throw new Error("Failed to fetch student");
+      if (!res.ok) throw new Error("Failed to fetch student details");
       return api.students.get.responses[200].parse(await res.json());
     },
-    enabled: !!id,
+    enabled: !!id && !isNaN(id),
   });
 }
 
@@ -42,9 +50,10 @@ export function useCreateStudent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
       });
+      
       if (!res.ok) {
-        if (res.status === 409) throw new Error("Student with this email already exists");
-        throw new Error("Failed to create student");
+        const error = await res.json();
+        throw new Error(error.message || "Failed to create student");
       }
       return api.students.create.responses[201].parse(await res.json());
     },
@@ -55,19 +64,20 @@ export function useCreateStudent() {
 export function useUpdateStudent() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...data }: Partial<InsertStudent> & { id: number }) => {
+    mutationFn: async ({ id, ...updates }: { id: number } & Partial<InsertStudent>) => {
       const url = buildUrl(api.students.update.path, { id });
       const res = await fetch(url, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify(updates),
       });
+      
       if (!res.ok) throw new Error("Failed to update student");
       return api.students.update.responses[200].parse(await res.json());
     },
-    onSuccess: (_, { id }) => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: [api.students.list.path] });
-      queryClient.invalidateQueries({ queryKey: [api.students.get.path, id] });
+      queryClient.invalidateQueries({ queryKey: [api.students.get.path, data.id] });
     },
   });
 }

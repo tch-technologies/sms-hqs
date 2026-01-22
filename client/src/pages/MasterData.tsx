@@ -1,237 +1,151 @@
+import { useRoute } from "wouter";
 import { useState } from "react";
 import { useCities, useCreateCity, usePrograms, useCreateProgram, useBatches, useCreateBatch } from "@/hooks/use-master-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, MapPin, Layers, Settings, Loader2 } from "lucide-react";
+import { type InsertCity, type InsertProgram, type InsertBatch } from "@shared/schema";
 
 export default function MasterData() {
-  return (
-    <div className="p-8 space-y-8 animate-in max-w-5xl mx-auto">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Master Data</h1>
-        <p className="text-muted-foreground mt-1">Configure system-wide settings and lists.</p>
-      </div>
-
-      <Tabs defaultValue="batches" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="batches">Batches</TabsTrigger>
-          <TabsTrigger value="programs">Programs</TabsTrigger>
-          <TabsTrigger value="cities">Cities</TabsTrigger>
-        </TabsList>
-        <TabsContent value="batches" className="mt-6">
-          <BatchesManager />
-        </TabsContent>
-        <TabsContent value="programs" className="mt-6">
-          <ProgramsManager />
-        </TabsContent>
-        <TabsContent value="cities" className="mt-6">
-          <CitiesManager />
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
-}
-
-function BatchesManager() {
-  const { data: batches, isLoading } = useBatches();
-  const { data: programs } = usePrograms();
-  const createMutation = useCreateBatch();
+  const [match, params] = useRoute("/:type");
+  const type = params?.type || "batches";
   const { toast } = useToast();
-  const [isOpen, setIsOpen] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    try {
-      await createMutation.mutateAsync({
-        name: formData.get("name") as string,
-        programId: Number(formData.get("programId")),
-        startDate: formData.get("startDate") as string,
-        endDate: formData.get("endDate") as string,
-        capacity: Number(formData.get("capacity"))
-      });
-      setIsOpen(false);
-      toast({ title: "Success", description: "Batch created" });
-    } catch (err) {
-      toast({ title: "Error", description: "Failed to create batch", variant: "destructive" });
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-semibold flex items-center gap-2"><Layers className="w-5 h-5" /> All Batches</h3>
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-          <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> New Batch</Button></DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Create Batch</DialogTitle></DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>Batch Name</Label>
-                <Input name="name" required placeholder="Summer 2024" />
-              </div>
-              <div className="space-y-2">
-                <Label>Program</Label>
-                <Select name="programId" required>
-                  <SelectTrigger><SelectValue placeholder="Select Program" /></SelectTrigger>
-                  <SelectContent>
-                    {programs?.map(p => <SelectItem key={p.id} value={String(p.id)}>{p.name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2"><Label>Start Date</Label><Input type="date" name="startDate" required /></div>
-                <div className="space-y-2"><Label>End Date</Label><Input type="date" name="endDate" required /></div>
-              </div>
-              <div className="space-y-2"><Label>Capacity</Label><Input type="number" name="capacity" required /></div>
-              <Button type="submit" className="w-full" disabled={createMutation.isPending}>Create</Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {isLoading ? <Loader2 className="animate-spin" /> : batches?.map(batch => (
-          <div key={batch.id} className="bg-card p-4 rounded-xl border shadow-sm hover:shadow-md transition-all">
-            <div className="flex justify-between items-start">
-              <div>
-                <h4 className="font-bold">{batch.name}</h4>
-                <p className="text-sm text-primary font-medium mt-1">{batch.program?.name}</p>
-              </div>
-              <div className="text-right text-xs text-muted-foreground">
-                <p>{new Date(batch.startDate).toLocaleDateString()}</p>
-                <p>to {new Date(batch.endDate).toLocaleDateString()}</p>
-              </div>
-            </div>
-            <div className="mt-4 flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Capacity: {batch.capacity}</span>
-              <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${new Date() >= new Date(batch.startDate) && new Date() <= new Date(batch.endDate) ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
-                {new Date() > new Date(batch.endDate) ? 'Completed' : new Date() < new Date(batch.startDate) ? 'Upcoming' : 'Active'}
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function ProgramsManager() {
-  const { data: programs, isLoading } = usePrograms();
-  const createMutation = useCreateProgram();
-  const { toast } = useToast();
-  const [isOpen, setIsOpen] = useState(false);
-
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    try {
-      await createMutation.mutateAsync({
-        name: formData.get("name") as string,
-        duration: formData.get("duration") as string,
-        baseFee: Number(formData.get("baseFee"))
-      });
-      setIsOpen(false);
-      toast({ title: "Success", description: "Program created" });
-    } catch (err) {
-      toast({ title: "Error", description: "Failed to create program" });
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-semibold flex items-center gap-2"><Settings className="w-5 h-5" /> All Programs</h3>
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-          <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> New Program</Button></DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Create Program</DialogTitle></DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4 py-4">
-              <div className="space-y-2"><Label>Program Name</Label><Input name="name" required /></div>
-              <div className="space-y-2"><Label>Duration</Label><Input name="duration" placeholder="e.g. 6 months" required /></div>
-              <div className="space-y-2"><Label>Base Fee</Label><Input name="baseFee" type="number" required /></div>
-              <Button type="submit" className="w-full" disabled={createMutation.isPending}>Create</Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      <div className="bg-card rounded-xl border shadow-sm overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 border-b">
-            <tr>
-              <th className="px-6 py-3 text-left">Name</th>
-              <th className="px-6 py-3 text-left">Duration</th>
-              <th className="px-6 py-3 text-right">Base Fee</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {isLoading ? <tr><td colSpan={3} className="p-6 text-center">Loading...</td></tr> : programs?.map(p => (
-              <tr key={p.id}>
-                <td className="px-6 py-3 font-medium">{p.name}</td>
-                <td className="px-6 py-3 text-muted-foreground">{p.duration}</td>
-                <td className="px-6 py-3 text-right">${Number(p.baseFee).toLocaleString()}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
+  
+  // Render specific content based on route
+  if (type === "cities") return <CitiesManager />;
+  if (type === "programs") return <ProgramsManager />;
+  return <BatchesManager />;
 }
 
 function CitiesManager() {
   const { data: cities, isLoading } = useCities();
-  const createMutation = useCreateCity();
-  const { toast } = useToast();
-  const [isOpen, setIsOpen] = useState(false);
+  const { mutate: createCity } = useCreateCity();
+  const [newCity, setNewCity] = useState<InsertCity>({ name: "", state: "" });
+  const [open, setOpen] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    try {
-      await createMutation.mutateAsync({
-        name: formData.get("name") as string,
-        state: formData.get("state") as string
-      });
-      setIsOpen(false);
-      toast({ title: "Success", description: "City created" });
-    } catch (err) {
-      toast({ title: "Error", description: "Failed to create city" });
-    }
+  const handleSubmit = () => {
+    createCity(newCity, {
+      onSuccess: () => { setOpen(false); setNewCity({ name: "", state: "" }); }
+    });
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-semibold flex items-center gap-2"><MapPin className="w-5 h-5" /> All Cities</h3>
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-          <DialogTrigger asChild><Button><Plus className="w-4 h-4 mr-2" /> New City</Button></DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Add City</DialogTitle></DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4 py-4">
-              <div className="space-y-2"><Label>City Name</Label><Input name="name" required /></div>
-              <div className="space-y-2"><Label>State/Region</Label><Input name="state" /></div>
-              <Button type="submit" className="w-full" disabled={createMutation.isPending}>Create</Button>
-            </form>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {isLoading ? <Loader2 className="animate-spin" /> : cities?.map(c => (
-          <div key={c.id} className="bg-card p-3 rounded-lg border shadow-sm flex items-center justify-between">
-            <div>
-              <p className="font-medium">{c.name}</p>
-              {c.state && <p className="text-xs text-muted-foreground">{c.state}</p>}
-            </div>
+    <MasterLayout title="Cities" description="Manage city locations" onAdd={() => setOpen(true)}>
+      <Table>
+        <TableHeader><TableRow><TableHead>ID</TableHead><TableHead>Name</TableHead><TableHead>State</TableHead></TableRow></TableHeader>
+        <TableBody>
+          {cities?.map(c => <TableRow key={c.id}><TableCell>{c.id}</TableCell><TableCell>{c.name}</TableCell><TableCell>{c.state}</TableCell></TableRow>)}
+        </TableBody>
+      </Table>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Add City</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-4">
+            <Input placeholder="City Name" value={newCity.name} onChange={e => setNewCity({...newCity, name: e.target.value})} />
+            <Input placeholder="State" value={newCity.state || ''} onChange={e => setNewCity({...newCity, state: e.target.value})} />
+            <Button onClick={handleSubmit} className="w-full">Save</Button>
           </div>
-        ))}
+        </DialogContent>
+      </Dialog>
+    </MasterLayout>
+  );
+}
+
+function ProgramsManager() {
+  const { data: programs } = usePrograms();
+  const { mutate: createProgram } = useCreateProgram();
+  const [newProgram, setNewProgram] = useState<InsertProgram>({ name: "", duration: "", baseFee: 0 });
+  const [open, setOpen] = useState(false);
+
+  const handleSubmit = () => {
+    createProgram(newProgram, {
+      onSuccess: () => { setOpen(false); setNewProgram({ name: "", duration: "", baseFee: 0 }); }
+    });
+  };
+
+  return (
+    <MasterLayout title="Programs" description="Manage course offerings" onAdd={() => setOpen(true)}>
+      <Table>
+        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Duration</TableHead><TableHead>Base Fee</TableHead></TableRow></TableHeader>
+        <TableBody>
+          {programs?.map(p => <TableRow key={p.id}><TableCell>{p.name}</TableCell><TableCell>{p.duration}</TableCell><TableCell>${p.baseFee}</TableCell></TableRow>)}
+        </TableBody>
+      </Table>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Add Program</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-4">
+            <Input placeholder="Program Name" value={newProgram.name} onChange={e => setNewProgram({...newProgram, name: e.target.value})} />
+            <Input placeholder="Duration (e.g. 6 Months)" value={newProgram.duration} onChange={e => setNewProgram({...newProgram, duration: e.target.value})} />
+            <Input type="number" placeholder="Base Fee" value={newProgram.baseFee} onChange={e => setNewProgram({...newProgram, baseFee: parseFloat(e.target.value)})} />
+            <Button onClick={handleSubmit} className="w-full">Save</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </MasterLayout>
+  );
+}
+
+function BatchesManager() {
+  const { data: batches } = useBatches();
+  const { data: programs } = usePrograms();
+  const { mutate: createBatch } = useCreateBatch();
+  const [newBatch, setNewBatch] = useState<Partial<InsertBatch>>({ name: "", capacity: 30, startDate: "", endDate: "" });
+  const [open, setOpen] = useState(false);
+
+  const handleSubmit = () => {
+    if (!newBatch.programId) return;
+    createBatch(newBatch as InsertBatch, {
+      onSuccess: () => { setOpen(false); setNewBatch({ name: "", capacity: 30, startDate: "", endDate: "" }); }
+    });
+  };
+
+  return (
+    <MasterLayout title="Batches" description="Manage class batches" onAdd={() => setOpen(true)}>
+      <Table>
+        <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Program</TableHead><TableHead>Start Date</TableHead><TableHead>Capacity</TableHead></TableRow></TableHeader>
+        <TableBody>
+          {batches?.map(b => <TableRow key={b.id}><TableCell>{b.name}</TableCell><TableCell>{b.program.name}</TableCell><TableCell>{b.startDate}</TableCell><TableCell>{b.capacity}</TableCell></TableRow>)}
+        </TableBody>
+      </Table>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Add Batch</DialogTitle></DialogHeader>
+          <div className="space-y-4 py-4">
+            <Select onValueChange={(val) => setNewBatch({...newBatch, programId: parseInt(val)})}>
+              <SelectTrigger><SelectValue placeholder="Select Program" /></SelectTrigger>
+              <SelectContent>{programs?.map(p => <SelectItem key={p.id} value={p.id.toString()}>{p.name}</SelectItem>)}</SelectContent>
+            </Select>
+            <Input placeholder="Batch Name" value={newBatch.name} onChange={e => setNewBatch({...newBatch, name: e.target.value})} />
+            <div className="grid grid-cols-2 gap-4">
+              <Input type="date" value={newBatch.startDate} onChange={e => setNewBatch({...newBatch, startDate: e.target.value})} />
+              <Input type="date" value={newBatch.endDate} onChange={e => setNewBatch({...newBatch, endDate: e.target.value})} />
+            </div>
+            <Input type="number" placeholder="Capacity" value={newBatch.capacity} onChange={e => setNewBatch({...newBatch, capacity: parseInt(e.target.value)})} />
+            <Button onClick={handleSubmit} className="w-full">Save</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </MasterLayout>
+  );
+}
+
+function MasterLayout({ title, description, children, onAdd }: { title: string, description: string, children: React.ReactNode, onAdd: () => void }) {
+  return (
+    <div className="p-8 space-y-6 animate-in">
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-display font-bold text-foreground">{title}</h1>
+          <p className="text-muted-foreground">{description}</p>
+        </div>
+        <Button onClick={onAdd}><Plus className="w-4 h-4 mr-2" /> Add New</Button>
+      </div>
+      <div className="rounded-xl border border-border/50 bg-card shadow-sm overflow-hidden">
+        {children}
       </div>
     </div>
   );
