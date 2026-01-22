@@ -2,18 +2,22 @@ import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import * as schema from "@shared/schema";
 
-// Create a dummy connection pool if no URL is provided or connection fails
-// This prevents the app from crashing in the preview environment
+// Create a connection pool using individual environment variables
 let poolConnection;
 
+const dbConfig = {
+  host: process.env.DB_HOST,
+  port: Number(process.env.DB_PORT) || 3306,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+};
+
 try {
-  if (process.env.DATABASE_URL) {
-    poolConnection = mysql.createPool({
-      uri: process.env.DATABASE_URL,
-    });
+  if (dbConfig.host && dbConfig.user && dbConfig.password && dbConfig.database) {
+    poolConnection = mysql.createPool(dbConfig);
   } else {
-    console.warn("DATABASE_URL is not set. Using dummy connection for preview.");
-    // Create a dummy pool that will fail on query but allow app startup
+    console.warn("Database credentials are not fully set. Using dummy connection for preview.");
     poolConnection = {
       getConnection: () => { throw new Error("Database not connected"); },
       query: () => { throw new Error("Database not connected"); },

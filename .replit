@@ -37,3 +37,12 @@ author = "agent"
 task = "shell.exec"
 args = "npm run dev"
 waitForPort = 5000
+
+[userenv]
+
+[userenv.shared]
+DB_HOST = "srv1414.hstgr.io"
+DB_PASSWORD = "cQVn7=irA7:"
+DB_NAME = "u647348764_sms"
+DB_USER = "u647348764_smsadmin"
+DB_PORT = "3306"
